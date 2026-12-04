@@ -2220,6 +2220,111 @@ def rota_apagar_horas(hid):
 def health():
     return 'OK'
 
+def _ler_metricas_sistema():
+    import os, time
+    def _cpu_pct():
+        try:
+            def snap():
+                with open('/proc/stat') as f:
+                    p = f.readline().split()
+                vals = [int(x) for x in p[1:8]]
+                idle = vals[3] + (vals[4] if len(vals) > 4 else 0)
+                return sum(vals), idle
+            t1, i1 = snap(); time.sleep(0.15); t2, i2 = snap()
+            dt, di = t2 - t1, i2 - i1
+            return round((1 - di / dt) * 100, 1) if dt > 0 else 0.0
+        except Exception:
+            return 0.0
+    def _ram():
+        try:
+            info = {}
+            with open('/proc/meminfo') as f:
+                for line in f:
+                    k, v = line.split(':', 1)
+                    info[k.strip()] = int(v.strip().split()[0])  # kB
+            total = info.get('MemTotal', 0)
+            avail = info.get('MemAvailable', info.get('MemFree', 0))
+            used = max(total - avail, 0)
+            pct = round(used / total * 100, 1) if total else 0.0
+            return {'total_mb': round(total/1024), 'used_mb': round(used/1024), 'percent': pct}
+        except Exception:
+            return {'total_mb': 0, 'used_mb': 0, 'percent': 0.0}
+    def _disk():
+        try:
+            st = os.statvfs('/')
+            total = st.f_blocks * st.f_frsize
+            free = st.f_bavail * st.f_frsize
+            used = total - free
+            pct = round(used / total * 100, 1) if total else 0.0
+            return {'total_gb': round(total/1073741824, 1), 'used_gb': round(used/1073741824, 1), 'percent': pct}
+        except Exception:
+            return {'total_gb': 0, 'used_gb': 0, 'percent': 0.0}
+    def _temp():
+        try:
+            bases = []
+            tz = '/sys/class/thermal'
+            if os.path.isdir(tz):
+                for name in sorted(os.listdir(tz)):
+                    if name.startswith('thermal_zone'):
+                        bases.append(os.path.join(tz, name, 'temp'))
+            for p in bases:
+                try:
+                    v = int(open(p).read().strip())
+                    if v > 1000: v = v / 1000.0
+                    if 10 < v < 120: return round(v, 1)
+                except Exception:
+                    pass
+            hw = '/sys/class/hwmon'
+            if os.path.isdir(hw):
+                for d in sorted(os.listdir(hw)):
+                    for fn in ('temp1_input','temp2_input'):
+                        p = os.path.join(hw, d, fn)
+                        if os.path.exists(p):
+                            try:
+                                v = int(open(p).read().strip()) / 1000.0
+                                if 10 < v < 120: return round(v, 1)
+                            except Exception:
+                                pass
+        except Exception:
+            pass
+        return None
+    def _load():
+        try:
+            with open('/proc/loadavg') as f:
+                a, b, c = f.read().split()[:3]
+            return {'1m': float(a), '5m': float(b), '15m': float(c)}
+        except Exception:
+            return {'1m': 0.0, '5m': 0.0, '15m': 0.0}
+    def _uptime():
+        try:
+            with open('/proc/uptime') as f:
+                return int(float(f.read().split()[0]))
+        except Exception:
+            return 0
+    ram = _ram(); disk = _disk(); load = _load()
+    return {
+        'ok': True,
+        'host': os.uname().nodename,
+        'cpu_percent': _cpu_pct(),
+        'ram_percent': ram['percent'],
+        'ram_used_mb': ram['used_mb'],
+        'ram_total_mb': ram['total_mb'],
+        'disk_percent': disk['percent'],
+        'disk_used_gb': disk['used_gb'],
+        'disk_total_gb': disk['total_gb'],
+        'temp_c': _temp(),
+        'load_1m': load['1m'],
+        'load_5m': load['5m'],
+        'load_15m': load['15m'],
+        'uptime_sec': _uptime(),
+    }
+
+@app.route('/metrics')
+def metrics():
+    if not _auth_ok():
+        return {'ok': False, 'erro': 'Unauthorized'}, 401
+    return _ler_metricas_sistema()
+
 @app.route('/api/connected')
 def api_connected():
     import time
