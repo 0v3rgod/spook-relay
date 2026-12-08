@@ -7,7 +7,7 @@ Relay em tempo real do ecossistema SPOOK: chat, tarefas, notas, leitura de e-boo
 ```
 ┌─────────────┐     Socket.IO / HTTP      ┌──────────────────┐
 │  Android    │ ◄────────────────────────► │  Oracle Relay    │
-│  App        │     (Tailscale 100.70.88.101)│  (spook-relay)   │
+│  App        │     (tailnet, IP privado)   │  (spook-relay)   │
 └─────────────┘                             └────────┬─────────┘
                                                      │
                               ┌──────────────────────┘
@@ -41,16 +41,16 @@ GROQ_MODEL=openai/gpt-oss-20b
 SPOOK_TOKEN=seu_token_aqui
 
 # Opcional: sobrescreve caminhos padrão
-SPOOK_DADOS=/home/ubuntu/spook-relay/data
-SPOOK_MEDIA_DIR=/home/ubuntu/spook-relay/data/media
-SPOOK_RELATORIOS_DIR=/home/ubuntu/spook-relay/data/relatorios
-SPOOK_MEMORIA_DIR=/home/ubuntu/spook-relay/data/memoria_ia
+SPOOK_DADOS=/opt/spook-relay/data
+SPOOK_MEDIA_DIR=/opt/spook-relay/data/media
+SPOOK_RELATORIOS_DIR=/opt/spook-relay/data/relatorios
+SPOOK_MEMORIA_DIR=/opt/spook-relay/data/memoria_ia
 
 # Opcional: CORS (origens permitidas para Socket.IO)
-SPOOK_CORS_ORIGINS=http://127.0.0.1:5000,http://100.70.88.101:5000
+SPOOK_CORS_ORIGINS=http://127.0.0.1:5000,http://IP_DO_TAILNET:5000
 
 # Opcional: usuário padrão da memória IA
-SPOOK_USUARIO=taylor
+SPOOK_USUARIO=usuario
 
 # Opcional: extrai fatos a cada N perguntas do usuário
 SPOOK_EXTRACAO_CADA=6
@@ -76,7 +76,9 @@ cp .env.example .env
 
 # 4. Teste
 python relay.py
-# Deve subir em http://0.0.0.0:5000
+# Sobe em http://0.0.0.0:5000 por padrão.
+# Em produção, restrinja ao tailnet (host=IP do Tailscale) ou mantenha o
+# firewall dropando 5000 fora da interface tailscale0.
 # Health check: curl http://127.0.0.1:5000/healthz  →  "OK"
 ```
 
@@ -91,15 +93,15 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=ubuntu
-WorkingDirectory=/home/ubuntu/spook-relay
+User=SEU_USUARIO
+WorkingDirectory=/opt/spook-relay
 Environment=PYTHONUNBUFFERED=1
 Environment=SPOOK_REMOTE=gdrive:SPOOK
-Environment=SPOOK_DADOS=/home/ubuntu/spook-relay/data
-Environment=SPOOK_MEDIA_DIR=/home/ubuntu/spook-relay/data/media
-Environment=SPOOK_RELATORIOS_DIR=/home/ubuntu/spook-relay/data/relatorios
+Environment=SPOOK_DADOS=/opt/spook-relay/data
+Environment=SPOOK_MEDIA_DIR=/opt/spook-relay/data/media
+Environment=SPOOK_RELATORIOS_DIR=/opt/spook-relay/data/relatorios
 Environment=SPOOK_REFRESHER=1
-ExecStart=/home/ubuntu/spook-relay/.venv/bin/python relay.py
+ExecStart=/opt/spook-relay/.venv/bin/python relay.py
 Restart=on-failure
 RestartSec=5
 
@@ -157,6 +159,21 @@ Ações permitidas (allowlist no relay):
 O relay encaminha via Socket.IO para o Arch (`ia_executar_scan|comando|info`), que executa localmente e devolve o resultado. O relay continua a conversa com a IA e emite a resposta final em `chat_ia_resposta`.
 
 **Segurança**: comandos destrutivos (`shutdown`, `reboot`, `suspend`) têm `"confirmar": true` no catálogo e são **recusados** pela IA (o app pede confirmação na tela; a IA não consegue confirmar).
+
+### Modelo de ameaça
+
+Premissas: o relay só é alcançável pelo tailnet (firewall dropa 5000 fora de `tailscale0`) e todo cliente precisa do mesmo `SPOOK_TOKEN` do app e do Arch.
+
+- **Autenticação**: namespace default e `/ia` exigem token no `connect`; rotas HTTP usam `Authorization: Bearer`. Comparação com `hmac.compare_digest`; o token nunca é logado.
+- **Prompt injection**: resultado de scan/rede volta ao modelo marcado como `DADO NAO CONFIAVEL`; a IA não recebe permissão para seguir instruções contidas nele.
+- **Allowlist de ações**: só nomes do catálogo (`executar_scan`, `executar_comando_notebook`, tasks/notas/finanças) e nunca shutdown/reboot/suspend. Alvo de scan é validado por regex (IP/host/CIDR/URL simples).
+- **Limite de passos**: no máximo 2 `tool_call`s por pergunta do usuário.
+- **Upload/mídia**: extensões executáveis (HTML, SVG, JS) são recusadas, nomes são sanitizados e não sobrescrevem arquivos; `/media/<arquivo>` exige Bearer e responde com `X-Content-Type-Options: nosniff`.
+- **Leitura**: `/reading/<arquivo>` só aceita `.pdf` e usa `basename`, sem path traversal.
+- **CORS**: restrito por `SPOOK_CORS_ORIGINS` (sem `*`).
+- **Rotação**: se o token já apareceu em código/histórico, gere outro e atualize relay, Arch e app juntos.
+
+Fora do escopo: comprometimento da VM, da conta Google ou do próprio aparelho pareado — nesses casos o atacante já tem o token.
 
 ## Sincronismo com Google Drive
 
