@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="860" viewBox="0 0 1400 860" font-family="DejaVu Sans, Inter, sans-serif">
+  <defs>
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#22d3ee"/>
+    </marker>
+    <marker id="arrow-pink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#ff4d9a"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#f59e0b"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#22c55e"/>
+    </marker>
+  </defs>
+
+  <rect width="1400" height="860" fill="#0a0e14"/>
+
+  <text x="48" y="62" fill="#e5e7eb" font-size="34" font-weight="700">SPOOK — arquitetura</text>
+  <text x="48" y="92" fill="#94a3b8" font-size="16">cliente Android · relay (Umbrel/Oracle) · servidor Arch · tailnet</text>
+
+  <!-- tailnet -->
+  <rect x="296" y="126" width="700" height="492" rx="26" fill="none" stroke="#1e40af" stroke-width="1.5" stroke-dasharray="8 7"/>
+  <text x="320" y="156" fill="#60a5fa" font-size="13" letter-spacing="2">TAILNET · TAILSCALE (WIREGUARD)</text>
+
+  <!-- Android -->
+  <rect x="48" y="188" width="300" height="256" rx="16" fill="#0f1720" stroke="#164e63" stroke-width="1.5"/>
+  <rect x="48" y="188" width="6" height="256" rx="3" fill="#22d3ee"/>
+  <text x="76" y="232" fill="#f8fafc" font-size="22" font-weight="700">SPOOK Android</text>
+  <text x="76" y="256" fill="#94a3b8" font-size="13">Kotlin · Jetpack Compose</text>
+  <text x="76" y="298" fill="#cbd5e1" font-size="15">HOME · CHAT · IA</text>
+  <text x="76" y="326" fill="#cbd5e1" font-size="15">READER · PAD · SCANS</text>
+  <text x="76" y="354" fill="#cbd5e1" font-size="15">FINANCE · CONFIG</text>
+  <text x="76" y="398" fill="#64748b" font-size="12">Socket.IO + HTTP · token no pareamento</text>
+
+  <!-- Relay -->
+  <rect x="470" y="176" width="424" height="288" rx="16" fill="#0f1720" stroke="#831843" stroke-width="1.5"/>
+  <rect x="470" y="176" width="6" height="288" rx="3" fill="#ff4d9a"/>
+  <text x="500" y="220" fill="#f8fafc" font-size="22" font-weight="700">Relay</text>
+  <text x="500" y="244" fill="#94a3b8" font-size="13">Flask + Socket.IO · fonte da verdade</text>
+
+  <circle cx="508" cy="288" r="5" fill="#22c55e"/>
+  <text x="524" y="293" fill="#e2e8f0" font-size="15">Umbrel — primário</text>
+  <circle cx="508" cy="322" r="5" fill="#f59e0b"/>
+  <text x="524" y="327" fill="#e2e8f0" font-size="15">Oracle — reserva</text>
+
+  <text x="500" y="372" fill="#cbd5e1" font-size="14">SQLite local + rclone</text>
+  <text x="500" y="398" fill="#cbd5e1" font-size="14">chat · tasks · mídia · IA</text>
+  <text x="500" y="424" fill="#cbd5e1" font-size="14">relatórios · pad · finance · reader</text>
+
+  <!-- Arch -->
+  <rect x="70" y="520" width="420" height="224" rx="16" fill="#0f1720" stroke="#78350f" stroke-width="1.5"/>
+  <rect x="70" y="520" width="6" height="224" rx="3" fill="#f59e0b"/>
+  <text x="98" y="564" fill="#f8fafc" font-size="22" font-weight="700">Arch Server</text>
+  <text x="98" y="588" fill="#94a3b8" font-size="13">Flask + Socket.IO + GTK4</text>
+  <text x="98" y="630" fill="#cbd5e1" font-size="15">Bridge IA · scans · comandos</text>
+  <text x="98" y="658" fill="#cbd5e1" font-size="15">Overlay GTK4 · mirror VNC</text>
+  <text x="98" y="686" fill="#cbd5e1" font-size="15">Relatórios DOCX · métricas</text>
+
+  <!-- Drive -->
+  <rect x="1040" y="520" width="312" height="196" rx="16" fill="#0f1720" stroke="#14532d" stroke-width="1.5"/>
+  <rect x="1040" y="520" width="6" height="196" rx="3" fill="#22c55e"/>
+  <text x="1068" y="564" fill="#f8fafc" font-size="22" font-weight="700">Google Drive</text>
+  <text x="1068" y="588" fill="#94a3b8" font-size="13">rclone · gdrive:SPOOK</text>
+  <text x="1068" y="630" fill="#cbd5e1" font-size="15">mídia · relatórios</text>
+  <text x="1068" y="658" fill="#cbd5e1" font-size="15">livros · backups</text>
+
+  <!-- arrows -->
+  <line x1="348" y1="316" x2="470" y2="316" stroke="#22d3ee" stroke-width="2" marker-start="url(#arrow-cyan)" marker-end="url(#arrow-pink)"/>
+  <text x="409" y="300" fill="#7dd3fc" font-size="12" text-anchor="middle">Socket.IO / HTTP</text>
+
+  <line x1="198" y1="444" x2="198" y2="520" stroke="#22d3ee" stroke-width="2" marker-start="url(#arrow-cyan)" marker-end="url(#arrow-amber)"/>
+  <text x="210" y="486" fill="#7dd3fc" font-size="12">comandos · métricas</text>
+
+  <path d="M 490 596 C 570 596 600 500 660 464" fill="none" stroke="#f59e0b" stroke-width="2" marker-start="url(#arrow-amber)" marker-end="url(#arrow-pink)"/>
+  <text x="545" y="558" fill="#fbbf24" font-size="12">eventos · notificações</text>
+
+  <path d="M 894 380 C 970 420 1000 490 1040 560" fill="none" stroke="#ff4d9a" stroke-width="2" marker-start="url(#arrow-pink)" marker-end="url(#arrow-green)"/>
+  <text x="972" y="478" fill="#f9a8d4" font-size="12">rclone sync</text>
+
+  <text x="48" y="812" fill="#64748b" font-size="12">Todo o tráfego entre os componentes passa pela tailnet; nada fica exposto na internet.</text>
+</svg>

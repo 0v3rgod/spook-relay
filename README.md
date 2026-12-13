@@ -1,25 +1,15 @@
 # SPOOK Relay
 
-Relay em tempo real do ecossistema SPOOK: chat, tarefas, notas, leitura de e-books, mídia, finanças e assistente de IA. Roda na Oracle Cloud (Always Free Micro) conectado via Tailscale.
+Relay em tempo real do ecossistema SPOOK: chat, tarefas, notas, leitura de e-books, mídia, finanças e assistente de IA. Roda no **Umbrel** (primário) e na **Oracle Cloud** (reserva), conectado via Tailscale.
 
-## Arquitetura
+> **Status:** repositório canônico do relay em consolidação. O serviço em produção hoje é publicado a partir de `spook-server/relay.py`; este repo concentra o código e a documentação do relay para virar a origem única.
 
-```
-┌─────────────┐     Socket.IO / HTTP      ┌──────────────────┐
-│  Android    │ ◄────────────────────────► │  Oracle Relay    │
-│  App        │     (tailnet, IP privado)   │  (spook-relay)   │
-└─────────────┘                             └────────┬─────────┘
-                                                     │
-                              ┌──────────────────────┘
-                              ▼
-                     ┌──────────────────┐     ┌──────────────────┐
-                     │  Google Drive    │     │  Arch Server     │
-                     │  (gdrive:SPOOK)  │     │  (pentestlink)   │
-                     └──────────────────┘     └──────────────────┘
-```
+![Arquitetura do SPOOK](docs/arquitetura.png)
+
+## Papel no sistema
 
 - **Android App** (PentestLink): chat, tasks, IA, reader, scans, pad, finance
-- **Relay**: fonte da verdade para chat/tasks/media/relatorios/livros/pad/finance; IA (Groq) com tool-call para scans/comandos no Arch
+- **Relay**: fonte da verdade para chat/tasks/media/relatorios/livros/pad/finance; IA com tool-call para scans/comandos no Arch
 - **Arch Server**: executa scans/comandos perigosos (bridge `ia_executar_*`), métricas, terminal, overlay GTK4
 - **Google Drive**: backup persistente de tudo (rclone sync bidirecional)
 
@@ -140,9 +130,9 @@ sudo systemctl enable --now spook-relay.service
 | GET | `/finance/calendar` | Bearer | Parcelas agrupadas por dia (mês/ano) |
 | GET | `/ia/memoria` | Bearer | Ver/editar memória de longo prazo da IA |
 
-## IA (Groq + tool-call)
+## IA (modelo no relay + tool-call)
 
-O namespace `/ia` aceita `chat_ia_perguntar` com `{pergunta, sessao_id, usuario}`.  
+O relay usa o modelo configurado no ambiente (Ollama no Umbrel; Groq como alternativa). O namespace `/ia` aceita `chat_ia_perguntar` com `{pergunta, sessao_id, usuario}`.  
 Quando a IA pede ação, devolve **apenas** JSON:
 
 ```json
@@ -160,7 +150,7 @@ O relay encaminha via Socket.IO para o Arch (`ia_executar_scan|comando|info`), q
 
 **Segurança**: comandos destrutivos (`shutdown`, `reboot`, `suspend`) têm `"confirmar": true` no catálogo e são **recusados** pela IA (o app pede confirmação na tela; a IA não consegue confirmar).
 
-### Modelo de ameaça
+## Decisões de segurança
 
 Premissas: o relay só é alcançável pelo tailnet (firewall dropa 5000 fora de `tailscale0`) e todo cliente precisa do mesmo `SPOOK_TOKEN` do app e do Arch.
 
@@ -196,6 +186,10 @@ for r in /livros /pad /media /relatorios /finance /api/connected /ia/memoria; do
   curl -s -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:5000$r" -o /dev/null -w "%{http_code} $r\n"
 done
 ```
+
+## English summary
+
+**SPOOK Relay** is the realtime brain of the stack: a Flask + Socket.IO service that keeps chat, tasks, media, books, notes, finance and AI state in sync across devices. It runs on an Umbrel (primary) and an Oracle Cloud VM (reserve) inside a private Tailscale tailnet, persists everything to Google Drive through rclone, and forwards AI tool-calls (scans and system commands) to the Arch server. Clients authenticate with the shared pairing token, the AI only picks actions from an allowlist, destructive commands require human confirmation, and untrusted scan output is fenced before going back to the model.
 
 ## Licença
 
