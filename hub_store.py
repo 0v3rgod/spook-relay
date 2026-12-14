@@ -16,7 +16,7 @@ ORIGEM = "arch"
 
 # Espelhos locais: rclone sync (1 chamada) + leitura de disco = muito mais rapido
 # que o antigo lsjson + 1 rclone cat por mensagem.
-_DADOS = Path(os.environ.get("SPOOK_DADOS", "/tmp"))
+_DADOS = Path(os.environ.get("SPOOK_DADOS", str(Path.home() / ".local/state/spook")))
 _CHAT_DIR = _DADOS / Path(os.environ.get("SPOOK_CHAT_DIR", "spook_chat_local"))
 _TASKS_DIR = _DADOS / Path(os.environ.get("SPOOK_TASKS_DIR", "spook_tasks_local"))
 _TASKS_CACHE = _DADOS / Path(os.environ.get("SPOOK_TASKS_CACHE", "spook_tasks_cache.json"))
@@ -63,7 +63,7 @@ def _release_sync_lock(fd):
 # microssegundos; quem sincroniza re-aplica TODOS, nao so os do proprio processo —
 # era isso que fazia a msg sumir/voltar). Se um processo morrer segurando o lock,
 # o kernel libera sozinho ao fechar o fd.
-_PENDING_FILE = Path("/tmp/spook_pending.json")
+_PENDING_FILE = Path(os.environ.get("SPOOK_PENDING_FILE", str(Path.home() / ".local/state/spook/pending.json")))
 _PENDING_LOCK_PATH = "/tmp/spook_pending.lock"
 _PENDING = {}
 
@@ -636,7 +636,7 @@ def baixar_bytes(rel):
     return p.stdout
 
 
-_MEDIA_DIR = Path(os.environ.get("SPOOK_MEDIA_DIR", "/tmp/spook_media_local"))
+_MEDIA_DIR = Path(os.environ.get("SPOOK_MEDIA_DIR", str(Path.home() / ".local/state/spook/media")))
 
 
 # Modo local: quando SPOOK_DADOS é explicitado (relay/overlay), o remote rclone

@@ -634,11 +634,30 @@ def montar_instrucoes_ia():
 
 app = Flask(__name__)
 _CORS = [o.strip() for o in os.environ.get(
-    'SPOOK_CORS_ORIGINS', 'http://127.0.0.1:5000,http://100.70.88.101:5000'
+    'SPOOK_CORS_ORIGINS', 'http://127.0.0.1:5000'
 ).split(',') if o.strip()]
 socketio = SocketIO(app, cors_allowed_origins=_CORS, max_http_buffer_size=25 * 1024 * 1024)
 
 relay_bridge_sio = None
+
+# Rate limit simples em memoria para o /ia (protege a cota do provedor de IA
+# mesmo com token valido). Chave -> timestamps das ultimas chamadas.
+_LIMITE_IA = {}
+_LIMITE_IA_LOCK = threading.Lock()
+
+
+def _ia_rate_ok(chave, maximo=20, janela=60):
+    agora = time.time()
+    with _LIMITE_IA_LOCK:
+        fila = [t for t in _LIMITE_IA.get(chave, []) if agora - t < janela]
+        ok = len(fila) < maximo
+        if ok:
+            fila.append(agora)
+        if len(_LIMITE_IA) > 1000:
+            for k in [k for k, v in _LIMITE_IA.items() if not v or agora - v[-1] > janela]:
+                _LIMITE_IA.pop(k, None)
+        _LIMITE_IA[chave] = fila
+    return ok
 
 _AGENTE = {'online': False, 'visto': 0.0, 'modelo': None}
 _AGENTE_PEDIDOS = {}
@@ -693,6 +712,9 @@ def conectar_ia(auth=None):
     token = (auth or {}).get('token')
     if not TOKEN_SESSAO or not _token_igual(token):
         print('[RELAY] /ia conexao negada: token invalido', flush=True)
+        return False
+    if not _ia_rate_ok(f"conectar:{request.remote_addr}", maximo=10, janela=60):
+        print('[RELAY] /ia conexao negada: rate limit', flush=True)
         return False
     if ia_provedores.configurados() or _agente_disponivel():
         return True
@@ -929,6 +951,9 @@ def responder_chat_ia(dados):
     usuario = str((dados or {}).get('usuario', '')).strip() or USUARIO_PADRAO
     if not pergunta:
         emit('chat_ia_resposta', {'ok': False, 'resposta': 'Envie uma pergunta.'})
+        return
+    if not _ia_rate_ok(f"pergunta:{request.remote_addr}", maximo=20, janela=60):
+        emit('chat_ia_resposta', {'ok': False, 'resposta': 'Limite de perguntas por minuto atingido.'})
         return
     if len(pergunta) > 4000:
         emit('chat_ia_resposta', {'ok': False, 'resposta': 'Pergunta muito longa (maximo: 4000 caracteres).'})
@@ -1501,7 +1526,7 @@ def upload():
     nome = (base[:80] + ext)
     # mesmo diretorio que o hub_store espelha (SPOOK_MEDIA_DIR no unit);
     # /tmp se perde no reboot e deixava o outbox sem arquivo de origem
-    media_dir = Path(os.environ.get("SPOOK_MEDIA_DIR", "/tmp/spook_media_local"))
+    media_dir = hub_store._MEDIA_DIR
     media_dir.mkdir(exist_ok=True)
     caminho_final = media_dir / nome
     n = 1
@@ -2059,7 +2084,7 @@ def rota_baixar_relatorio(filename):
         candidatos = [nome + ".txt", nome + ".log", nome]
     # 1) mirror local (rapido), 2) texto cru que veio no upload, 3) Drive
     for cand in candidatos:
-        for dir_atual in (RELATORIOS_DIR, Path(os.environ.get("SPOOK_MEDIA_DIR", "/tmp/spook_media_local"))):
+        for dir_atual in (RELATORIOS_DIR, hub_store._MEDIA_DIR):
             caminho = dir_atual / cand
             try:
                 if caminho.exists() and caminho.stat().st_size > 0:
